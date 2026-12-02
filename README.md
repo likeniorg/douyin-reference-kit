@@ -1,6 +1,6 @@
 # 参考片库 · douyin-reference-kit
 
-一个在本机运行的 Codex 技能。发送抖音链接，用自然语言下载视频、导出评论，并按作者和主题整理参考素材。
+一个在本机运行的 AI Agent 技能。发送抖音链接，用自然语言下载视频、导出评论，并按作者和主题整理参考素材。
 
 ## 能做什么
 
@@ -21,7 +21,9 @@ uv sync --no-dev
 
 也可以创建并激活 Python 虚拟环境，再运行 `python -m pip install -r requirements.txt`。
 
-在项目目录打开 Codex，调用 `$douyin-downloader`，然后发送链接和要求。例如：
+在支持技能的 AI Agent 中加载 [douyin-downloader 技能文件](.agents/skills/douyin-downloader/SKILL.md)，然后发送链接和要求。Codex 可以在项目目录中调用 `$douyin-downloader`。其他 Agent 可按其技能加载方式加载该文件，或直接让 Agent 读取它并遵循其中的步骤。Agent 需要能访问项目文件、执行本地命令并联网。
+
+例如：
 
 - 「把这些链接下载下来，主题叫萌宠职场短剧。」
 - 「下载这个主页最近 20 条视频，把同风格的放在一起。」
@@ -53,4 +55,4 @@ Cookie、数据库和默认下载产物已加入 Git 排除规则。下载范围
 
 ## 上游项目与许可
 
-本项目基于 JoeanAmier 的 DouK-Downloader（原名 TikTokDownloader）修改。2026-12-02 的修改包括 Codex 技能、命令行批量下载、一级评论 CSV 导出、按作者和主题归档，以及 Web 界面启动入口。本项目按 GNU GPL v3.0 发布。 [上游项目](https://github.com/JoeanAmier/TikTokDownloader) · [许可证全文](license)
+本项目基于 JoeanAmier 的 DouK-Downloader（原名 TikTokDownloader）修改。2026-12-02 的修改包括 Agent 技能、命令行批量下载、一级评论 CSV 导出、按作者和主题归档，以及 Web 界面启动入口。本项目按 GNU GPL v3.0 发布。 [上游项目](https://github.com/JoeanAmier/TikTokDownloader) · [许可证全文](license)
