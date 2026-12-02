@@ -1,0 +1,1568 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DouK-Downloader Web UI</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --panel: #171a23;
+      --panel-2: #1e2230;
+      --border: #2a2f42;
+      --text: #e6e9f2;
+      --muted: #8b93a7;
+      --accent: #fe2c55;
+      --accent-hover: #ff476c;
+      --cyan: #25f4ee;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      min-height: 100vh;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    /* Sidebar */
+    .sidebar {
+      width: 230px;
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+    .brand {
+      padding: 20px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand h1 {
+      font-size: 17px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .brand .dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--cyan), var(--accent));
+      display: inline-block;
+    }
+    .brand p { color: var(--muted); font-size: 12px; margin-top: 4px; }
+    .nav {
+      padding: 12px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+      overflow-y: auto;
+    }
+    .nav-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: all .15s;
+    }
+    .nav-btn:hover { background: var(--panel-2); color: var(--text); }
+    .nav-btn.active {
+      background: rgba(254, 44, 85, .15);
+      color: #fff;
+      font-weight: 600;
+      border-left: 3px solid var(--accent);
+    }
+    .badge {
+      background: var(--accent);
+      color: #fff;
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 99px;
+      font-weight: 600;
+    }
+    .sidebar-foot {
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .sidebar-foot a { color: var(--cyan); text-decoration: none; }
+    .sidebar-foot a:hover { text-decoration: underline; }
+
+    /* Main */
+    .main {
+      flex: 1;
+      padding: 24px 28px;
+      max-width: 1280px;
+      width: 100%;
+      overflow-x: hidden;
+    }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+    .page-header {
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .page-header h2 { font-size: 22px; font-weight: 700; }
+    .page-header p { color: var(--muted); font-size: 13px; margin-top: 4px; }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      margin-bottom: 18px;
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+    }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field.full { grid-column: 1 / -1; }
+    label { font-size: 12px; color: var(--muted); font-weight: 500; }
+    input[type="text"], input[type="number"], input[type="date"], select, textarea {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 13px;
+      outline: none;
+      width: 100%;
+      font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    textarea { min-height: 82px; resize: vertical; }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+      align-items: center;
+    }
+    .btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover { border-color: #48506e; background: #262b3d; }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn-cyan {
+      background: rgba(37, 244, 238, .12);
+      border-color: rgba(37, 244, 238, .4);
+      color: var(--cyan);
+    }
+    .btn-cyan:hover { background: rgba(37, 244, 238, .22); }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+    .switch-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      margin-top: 8px;
+    }
+    .switch-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      color: var(--text);
+    }
+    .switch-item input { width: 16px; height: 16px; accent-color: var(--accent); }
+
+    /* Results grid */
+    .grid-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 14px;
+    }
+    .item-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .item-cover {
+      width: 100%;
+      height: 150px;
+      object-fit: cover;
+      background: #11131a;
+    }
+    .item-body {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+    .item-title {
+      font-size: 13px;
+      font-weight: 600;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .item-meta { font-size: 12px; color: var(--muted); }
+    .item-actions {
+      margin-top: auto;
+      padding-top: 8px;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* User match strip */
+    .user-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .user-pill {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: border-color .15s;
+    }
+    .user-pill:hover { border-color: var(--cyan); }
+    .user-avatar {
+      width: 42px; height: 42px; border-radius: 50%; object-fit: cover; background: #111;
+      flex-shrink: 0;
+    }
+    .user-info { min-width: 0; flex: 1; }
+    .user-name { font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .user-sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Table */
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    th { color: var(--muted); font-weight: 600; font-size: 12px; }
+    .status-tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .st-pending { background: rgba(139, 147, 167, .16); color: var(--muted); }
+    .st-running { background: rgba(245, 158, 11, .16); color: var(--amber); }
+    .st-completed { background: rgba(34, 197, 94, .16); color: var(--green); }
+    .st-failed { background: rgba(239, 68, 68, .16); color: var(--red); }
+
+    .folder-bar {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .folder-path {
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      color: var(--cyan);
+      word-break: break-all;
+    }
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: var(--panel-2);
+      border-radius: 99px;
+      overflow: hidden;
+      margin: 10px 0 14px;
+      border: 1px solid var(--border);
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--accent));
+      transition: width .25s ease;
+    }
+
+    pre.json-box {
+      background: #10121a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      overflow: auto;
+      max-height: 420px;
+      font-size: 12px;
+      color: #c9d1e9;
+    }
+    .toast {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      background: #23283a;
+      border: 1px solid var(--border);
+      color: #fff;
+      padding: 12px 16px;
+      border-radius: 10px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.45);
+      z-index: 999;
+      display: none;
+      max-width: 420px;
+      font-size: 13px;
+    }
+    .toast.show { display: block; }
+    .modal-mask {
+      position: fixed; inset: 0; background: rgba(0,0,0,.75);
+      display: none; align-items: center; justify-content: center; z-index: 1000;
+    }
+    .modal-mask.show { display: flex; }
+    .modal-box {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; max-width: 820px; width: 92%;
+    }
+    .modal-box video { width: 100%; max-height: 70vh; border-radius: 8px; background: #000; }
+    .hint { font-size: 12px; color: var(--muted); }
+    .cookie-warn {
+      background: rgba(245, 158, 11, .12);
+      border: 1px solid rgba(245, 158, 11, .35);
+      color: #fcd34d;
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      font-size: 13px;
+      display: none;
+    }
+    @media (max-width: 820px) {
+      body { flex-direction: column; }
+      .sidebar { width: 100%; height: auto; position: static; }
+      .nav { flex-direction: row; overflow-x: auto; }
+      .main { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <h1><span class="dot"></span>DouK Web UI</h1>
+      <p>本地安全版 · 无自动更新外联</p>
+    </div>
+    <nav class="nav">
+      <button class="nav-btn active" data-tab="account">👤 账号主页抓取</button>
+      <button class="nav-btn" data-tab="detail">🎬 单个作品下载</button>
+      <button class="nav-btn" data-tab="batch">📂 多链接对标抓取</button>
+      <button class="nav-btn" data-tab="mix">📚 合集作品抓取</button>
+      <button class="nav-btn" data-tab="search">🔍 搜索采集</button>
+      <button class="nav-btn" data-tab="comment">💬 评论与回复</button>
+      <button class="nav-btn" data-tab="live">📡 直播流解析</button>
+      <button class="nav-btn" data-tab="share">🔗 短链还原</button>
+      <button class="nav-btn" data-tab="tasks">📥 任务与本地文件 <span class="badge" id="runningBadge" style="display:none">0</span></button>
+      <button class="nav-btn" data-tab="settings">⚙️ Cookie 与设置</button>
+    </nav>
+    <div class="sidebar-foot">
+      <span>127.0.0.1:5555</span>
+      <a href="/docs" target="_blank">API 文档</a>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div id="cookieWarn" class="cookie-warn">
+      尚未检测到抖音 Cookie：部分抓取（尤其是用户搜索和账号主页）可能受风控限制，建议先到左侧 <b>「Cookie 与设置」</b> 粘贴浏览器 Cookie 并保存。
+    </div>
+
+    <!-- 1. 账号主页抓取 -->
+    <section id="tab-account" class="tab-pane active">
+      <div class="page-header">
+        <div>
+          <h2>账号主页批量抓取</h2>
+          <p>支持直接输入「用户名/昵称」搜索匹配，或粘贴主页链接 / 分享短链 / sec_user_id，一键批量下载到本地。</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="form-grid">
+          <div class="field full">
+            <label>用户名 / 主页链接 / 分享短链 / sec_user_id</label>
+            <input type="text" id="accInput" placeholder="例如：输入抖音昵称搜索，或粘贴 https://www.douyin.com/user/MS4wLjABAAAA... 或 v.douyin.com 短链" />
+          </div>
+          <div class="field">
+            <label>平台</label>
+            <select id="accPlatform">
+              <option value="douyin">抖音 (Douyin)</option>
+              <option value="tiktok">TikTok</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>页面类型</label>
+            <select id="accTab">
+              <option value="post">发布作品 (post)</option>
+              <option value="favorite">喜欢作品 (favorite)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>保存文件夹备注名（可选）</label>
+            <input type="text" id="accMark" placeholder="留空则默认使用作者昵称" />
+          </div>
+          <div class="field">
+            <label>最早发布日期（可选）</label>
+            <input type="text" id="accEarliest" placeholder="如 2025/01/01" />
+          </div>
+          <div class="field">
+            <label>最晚发布日期（可选）</label>
+            <input type="text" id="accLatest" placeholder="如 2026/12/31" />
+          </div>
+          <div class="field">
+            <label>最大抓取页数（可选）</label>
+            <input type="number" id="accPages" placeholder="留空表示全部" min="1" />
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-cyan" onclick="searchUserForAccount()">🔍 按用户名搜索匹配</button>
+          <button class="btn" onclick="previewAccount()">📋 预览作品列表</button>
+          <button class="btn btn-primary" onclick="downloadAccount()">⬇️ 一键批量下载到本地</button>
+        </div>
+        <div id="accUserMatches" class="user-list"></div>
+      </div>
+
+      <div class="card" id="accResultCard" style="display:none">
+        <div class="card-title">
+          <span id="accResultTitle">作品预览</span>
+          <button class="btn btn-sm" onclick="exportJson(window._lastAccData, 'account_works.json')">导出 JSON</button>
+        </div>
+        <div id="accGrid" class="grid-cards"></div>
+      </div>
+    </section>
+
+    <!-- 2. 单个作品 -->
+    <section id="tab-detail" class="tab-pane">
+      <div class="page-header">
+        <div>
+          <h2>单个作品解析与下载</h2>
+          <p>粘贴视频分享文案、作品链接或 19 位作品 ID，支持解析详情或直接下载到本地。</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="form-grid">
+          <div class="field full">
+            <label>作品链接 / 分享文案 / 作品 ID</label>
+            <input type="text" id="detailInput" placeholder="粘贴抖音/TikTok 作品链接或 19 位数字 ID" />
+          </div>
+          <div class="field">
+            <label>平台</label>
+            <select id="detailPlatform">
+              <option value="douyin">抖音 (Douyin)</option>
+              <option value="tiktok">TikTok</option>
+            </select>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn" id="btnFetchDetail" onclick="fetchDetail(this)">🔍 解析作品信息</button>
+          <button class="btn btn-primary" id="btnDownloadDetail" onclick="downloadDetail(this)">⬇️ 下载到本地</button>
+        </div>
+      </div>
+      <div class="card" id="detailResultCard" style="display:none">
+        <div class="card-title">
+          <span>解析结果</span>
+          <button class="btn btn-sm" onclick="exportJson(window._lastDetailData, 'detail.json')">导出 JSON</button>
+        </div>
+        <div id="detailPreview"></div>
+      </div>
+    </section>
+
+    <!-- 2.5 多链接对标抓取 -->
+    <section id="tab-batch" class="tab-pane">
+      <div class="page-header">
+        <div>
+          <h2>多链接对标抓取</h2>
+          <p>一次粘贴多条作品链接（每行一条），后端逐条顺序请求并统一保存到独立的对标文件夹（附带对标清单.txt），方便整理与复制。</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="form-grid">
+          <div class="field">
+            <label>对标文件夹名称（留空则按时间戳自动生成）</label>
+            <input type="text" id="batchFolderName" placeholder="例如：AI修仙对标素材_1127" />
+          </div>
+          <div class="field">
+            <label>平台</label>
+            <select id="batchPlatform">
+              <option value="douyin">抖音 (Douyin)</option>
+              <option value="tiktok">TikTok</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>每条请求间隔（秒，防风控）</label>
+            <input type="number" id="batchInterval" value="1.5" min="0.2" max="30" step="0.5" />
+          </div>
+          <div class="field full">
+            <label>多条链接 / 分享文案 / 作品 ID（每行一条）</label>
+            <textarea id="batchLinksInput" style="min-height:170px" oninput="updateBatchLineCount()" placeholder="粘贴多条链接，每行一条，例如：&#10;https://www.douyin.com/video/7699187865145724198&#10;https://www.douyin.com/jingxuan/search/...?modal_id=7662638934370962715&#10;https://v.douyin.com/xxxx/"></textarea>
+            <div class="hint" id="batchLineCount">已识别 0 行有效输入</div>
+          </div>
+        </div>
+        <div class="switch-row">
+          <label class="switch-item">
+            <input type="checkbox" id="batchIgnoreRecord" checked />
+            忽略历史下载记录（保证此对标文件夹内完整下载所有有效链接）
+          </label>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="btnStartBatch" onclick="startBatchLinks(this)">🚀 开始逐条抓取到对标文件夹</button>
+          <button class="btn" onclick="clearBatchInput()">清空</button>
+        </div>
+      </div>
+
+      <div class="card" id="batchProgressCard" style="display:none">
+        <div class="card-title">
+          <span id="batchProgressTitle">抓取进度</span>
+          <span id="batchProgressStatus"></span>
+        </div>
+        <div class="folder-bar">
+          <div>
+            <div class="hint">对标文件夹路径：</div>
+            <div class="folder-path" id="batchFolderPathText"></div>
+          </div>
+          <div class="btn-row" style="margin-top:0">
+            <button class="btn btn-sm btn-cyan" onclick="copyBatchFolderPath()">📋 复制路径</button>
+            <button class="btn btn-sm btn-primary" onclick="openBatchFolder()">📂 打开文件夹</button>
+          </div>
+        </div>
+        <div class="hint" id="batchProgressSummary">准备中...</div>
+        <div class="progress-track">
+          <div class="progress-fill" id="batchProgressFill"></div>
+        </div>
+        <div style="overflow-x:auto">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>状态</th>
+                <th>作者与文案</th>
+                <th>作品 ID</th>
+                <th>原链接 / 说明</th>
+              </tr>
+            </thead>
+            <tbody id="batchItemsTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 合集作品 -->
+    <section id="tab-mix" class="tab-pane">
+      <div class="page-header">
+        <div>
+          <h2>合集作品抓取与下载</h2>
+          <p>粘贴合集链接、合集 ID 或属于该合集的作品链接，预览或批量下载整个合集。</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="form-grid">
+          <div class="field full">
+            <label>合集链接 / 合集 ID / 合集内作品链接</label>
+            <input type="text" id="mixInput" placeholder="粘贴抖音/TikTok 合集链接或 ID" />
+          </div>
+          <div class="field">
+            <label>平台</label>
+            <select id="mixPlatform">
+              <option value="douyin">抖音 (Douyin)</option>
+              <option value="tiktok">TikTok</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>输入类型</label>
+            <select id="mixInputType">
+              <option value="auto">自动识别</option>
+              <option value="mix_id">合集 ID (mix_id)</option>
+              <option value="detail_id">作品 ID (detail_id)</option>
+            </select>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn" onclick="previewMix()">📋 预览合集作品</button>
+          <button class="btn btn-primary" onclick="downloadMix()">⬇️ 批量下载合集到本地</button>
+        </div>
+      </div>
+      <div class="card" id="mixResultCard" style="display:none">
+        <div class="card-title">
+          <span id="mixResultTitle">合集预览</span>
+          <button class="btn btn-sm" onclick="exportJson(window._lastMixData, 'mix.json')">导出 JSON</button>
+        </div>
+        <div id="mixGrid" class="grid-cards"></div>
+      </div>
+    </section>
+
+    <!-- 4. 搜索采集 -->
+    <section id="tab-search" class="tab-pane">
+      <div class="page-header">
+        <div>
+          <h2>抖音搜索采集</h2>
+          <p>按关键词搜索用户、视频、综合结果或直播；搜到用户可直接一键跳转到账号主页抓取。</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="form-grid">
+          <div class="field">
+            <label>搜索类型</label>
+            <select id="searchType">
+              <option value="user">用户搜索</option>
+              <option value="video">视频搜索</option>
+              <option value="general">综合搜索</option>
+              <option value="live">直播搜索</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>关键词 / 用户名</label>
+            <input type="text" id="searchKeyword" placeholder="输入关键词或抖音昵称" />
+          </div>
+          <div class="field">
+            <label>页数 (pages)</label>
+            <input type="number" id="searchPages" value="1" min="1" max="20" />
+          </div>
+          <div class="field">
+            <label>每页数量 (count)</label>
+            <input type="number" id="searchCount" value="10" min="1" max="30" />
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="runSearch()">🔍 开始搜索</button>
+        </div>
+      </div>
+      <div class="card" id="searchResultCard" style="display:none">
+        <div class="card-title">
+          <span id="searchResultTitle">搜索结果</span>
+          <button class="btn btn-sm" onclick="exportJson(window._lastSearchData, 'search.json')">导出 JSON</button>
+        </div>
+        <div id="searchResultBody"></div>
+      </div>
+    </section>
+
+    <!-- 5. 评论与回复 -->
+    <section id="tab-comment" class="tab-pane">
+      <div class="page-header">
+        <div>
+          <h2>作品评论与回复采集</h2>
+          <p>采集抖音作品评论区数据，支持同时拉取二级回复并导出 JSON。</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="form-grid">
+          <div class="field full">
+            <label>作品链接或 ID</label>
+            <input type="text" id="commentInput" placeholder="粘贴抖音作品链接或 19 位作品 ID" />
+          </div>
+          <div class="field">
+            <label>抓取页数 (pages)</label>
+            <input type="number" id="commentPages" value="2" min="1" max="50" />
+          </div>
+          <div class="field">
+            <label>每页条数 (count)</label>
+            <input type="number" id="commentCount" value="20" min="1" max="50" />
+          </div>
+          <div class="field">
+            <label>包含二级回复</label>
+            <select id="commentReply">
+              <option value="false">否</option>
+              <option value="true">是</option>
+            </select>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="fetchComments()">💬 获取评论</button>
+        </div>
+      </div>
+      <div class="card" id="commentResultCard" style="display:none">
+        <div class="card-title">
+          <span id="commentResultTitle">评论列表</span>
+          <button class="btn btn-sm" onclick="exportJson(window._lastCommentData, 'comments.json')">导出 JSON</button>
+        </div>
+        <div id="commentTableWrap"></div>
+      </div>
+    </section>
+
+    <!-- 6. 直播流 -->
+    <section id="tab-live" class="tab-pane">
+      <div class="page-header">
+        <div>
+          <h2>直播流地址解析</h2>
+          <p>解析抖音或 TikTok 直播间信息及 FLV / HLS 推流地址。</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="form-grid">
+          <div class="field full">
+            <label>直播间链接 / web_rid（抖音） / room_id（TikTok）</label>
+            <input type="text" id="liveInput" placeholder="例如 https://live.douyin.com/123456789 或直接填 web_rid" />
+          </div>
+          <div class="field">
+            <label>平台</label>
+            <select id="livePlatform">
+              <option value="douyin">抖音 (Douyin)</option>
+              <option value="tiktok">TikTok</option>
+            </select>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="fetchLive()">📡 解析直播流</button>
+        </div>
+      </div>
+      <div class="card" id="liveResultCard" style="display:none">
+        <div class="card-title">直播流信息</div>
+        <pre class="json-box" id="liveResultJson"></pre>
+      </div>
+    </section>
+
+    <!-- 7. 短链还原 -->
+    <section id="tab-share" class="tab-pane">
+      <div class="page-header">
+        <div>
+          <h2>分享短链还原</h2>
+          <p>把 App 复制出来的短链接（如 v.douyin.com）还原为完整网页链接。</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="form-grid">
+          <div class="field full">
+            <label>包含分享链接的文本</label>
+            <textarea id="shareInput" placeholder="直接粘贴从抖音/TikTok App 复制出来的整段分享文案"></textarea>
+          </div>
+          <div class="field">
+            <label>平台</label>
+            <select id="sharePlatform">
+              <option value="douyin">抖音 (Douyin)</option>
+              <option value="tiktok">TikTok</option>
+            </select>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="resolveShare()">🔗 还原完整链接</button>
+        </div>
+        <div id="shareOutput" style="margin-top:14px"></div>
+      </div>
+    </section>
+
+    <!-- 8. 任务与本地文件 -->
+    <section id="tab-tasks" class="tab-pane">
+      <div class="page-header">
+        <div>
+          <h2>下载任务与本地文件</h2>
+          <p id="downloadDirHint">下载目录加载中...</p>
+        </div>
+        <button class="btn btn-sm" onclick="refreshTasksAndFiles()">🔄 刷新</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">后台下载任务队列</div>
+        <div style="overflow-x:auto">
+          <table>
+            <thead>
+              <tr><th>任务 ID</th><th>目标</th><th>状态</th><th>说明</th><th>开始时间</th><th>结束时间</th></tr>
+            </thead>
+            <tbody id="tasksTbody">
+              <tr><td colspan="6" class="hint">暂无任务</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">本地已下载文件（最新 300 条）</div>
+        <div style="overflow-x:auto">
+          <table>
+            <thead>
+              <tr><th>文件名</th><th>子目录</th><th>大小</th><th>修改时间</th><th>操作</th></tr>
+            </thead>
+            <tbody id="filesTbody">
+              <tr><td colspan="5" class="hint">暂无已下载文件</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9. Cookie 与全局设置 -->
+    <section id="tab-settings" class="tab-pane">
+      <div class="page-header">
+        <div>
+          <h2>Cookie 与全局配置</h2>
+          <p>保存后直接写入本地 settings.json 并立即生效，Cookie 仅保存在本机。</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="form-grid">
+          <div class="field full">
+            <label>抖音 Cookie（浏览器登录 douyin.com → F12 → Network 复制请求头 Cookie）</label>
+            <textarea id="setCookie" placeholder="粘贴抖音 Cookie 字符串"></textarea>
+          </div>
+          <div class="field full">
+            <label>TikTok Cookie（可选）</label>
+            <textarea id="setCookieTiktok" placeholder="粘贴 TikTok Cookie 字符串"></textarea>
+          </div>
+          <div class="field">
+            <label>保存根目录 (root，留空为程序 Volume 目录)</label>
+            <input type="text" id="setRoot" placeholder="例如 D:\Videos" />
+          </div>
+          <div class="field">
+            <label>下载文件夹名 (folder_name)</label>
+            <input type="text" id="setFolderName" placeholder="Download" />
+          </div>
+          <div class="field">
+            <label>抖音代理 (proxy，可选)</label>
+            <input type="text" id="setProxy" placeholder="如 http://127.0.0.1:7890" />
+          </div>
+          <div class="field">
+            <label>TikTok 代理 (proxy_tiktok，可选)</label>
+            <input type="text" id="setProxyTiktok" placeholder="如 http://127.0.0.1:7890" />
+          </div>
+          <div class="field">
+            <label>数据存储格式 (storage_format)</label>
+            <select id="setStorageFormat">
+              <option value="">不保存表格</option>
+              <option value="csv">CSV</option>
+              <option value="xlsx">Excel (xlsx)</option>
+              <option value="sqlite">SQLite</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>文件命名格式 (name_format)</label>
+            <input type="text" id="setNameFormat" placeholder="create_time type nickname desc" />
+          </div>
+        </div>
+        <div class="switch-row">
+          <label class="switch-item"><input type="checkbox" id="setDownload" /> 开启文件下载 (download)</label>
+          <label class="switch-item"><input type="checkbox" id="setFolderMode" /> 按作品建子文件夹 (folder_mode)</label>
+          <label class="switch-item"><input type="checkbox" id="setMusic" /> 同时下载原声 (music)</label>
+          <label class="switch-item"><input type="checkbox" id="setStaticCover" /> 下载静态封面</label>
+          <label class="switch-item"><input type="checkbox" id="setDynamicCover" /> 下载动态封面</label>
+          <label class="switch-item"><input type="checkbox" id="setOriginalQuality" /> 优先最高画质</label>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="saveSettings()">💾 保存配置</button>
+          <button class="btn" onclick="loadSettings()">🔄 重新读取</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <div id="videoModal" class="modal-mask" onclick="closeModal(event)">
+    <div class="modal-box">
+      <div class="card-title">
+        <span id="modalTitle">视频预览</span>
+        <button class="btn btn-sm" onclick="document.getElementById('videoModal').classList.remove('show'); document.getElementById('modalVideo').pause();">关闭</button>
+      </div>
+      <video id="modalVideo" controls autoplay></video>
+    </div>
+  </div>
+
+  <script>
+    let currentSettings = {};
+
+    // Tab switching
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        switchTab(btn.dataset.tab);
+      });
+    });
+    function switchTab(tabId) {
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === 'tab-' + tabId));
+      if (tabId === 'tasks') refreshTasksAndFiles();
+      if (tabId === 'settings') loadSettings();
+    }
+
+    function toast(msg, ms = 3200) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.remove('show'), ms);
+    }
+
+    async function api(path, method = 'GET', body = null) {
+      const opts = { method, headers: { 'Content-Type': 'application/json' } };
+      if (body !== null) opts.body = JSON.stringify(body);
+      const res = await fetch(path, opts);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const codeTag = data.code ? `[${data.code} / HTTP ${res.status}] ` : `[HTTP ${res.status}] `;
+        throw new Error(codeTag + (data.detail || data.message || '请求失败'));
+      }
+      return data;
+    }
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    function formatSize(bytes) {
+      if (!bytes) return '0 B';
+      const u = ['B', 'KB', 'MB', 'GB'];
+      let i = 0; let n = bytes;
+      while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
+      return n.toFixed(i ? 1 : 0) + ' ' + u[i];
+    }
+
+    function exportJson(data, filename) {
+      if (!data) return toast('没有可导出的数据');
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+    }
+
+    // Parse helper: resolves links or returns raw ID
+    async function resolveId(raw, type, tiktok) {
+      const text = (raw || '').trim();
+      if (!text) throw new Error('请输入内容');
+      if (text.includes('http') || text.includes('douyin.com') || text.includes('tiktok.com')) {
+        const r = await api('/webui/parse-link', 'POST', { text, type, tiktok });
+        if (r.ok && r.ids && r.ids.length) {
+          return { id: r.ids[0], is_mix: r.is_mix };
+        }
+        throw new Error(r.message || '未能从链接中提取到 ID');
+      }
+      return { id: text, is_mix: null };
+    }
+
+    // 1. Account: search user by username
+    async function searchUserForAccount() {
+      const kw = document.getElementById('accInput').value.trim();
+      if (!kw) return toast('请先输入用户名/昵称');
+      const box = document.getElementById('accUserMatches');
+      box.innerHTML = '<div class="hint">正在搜索匹配用户...</div>';
+      try {
+        const res = await api('/douyin/search/user', 'POST', { keyword: kw, pages: 1, count: 10 });
+        const list = Array.isArray(res.data) ? res.data : [];
+        if (!list.length) {
+          box.innerHTML = '<div class="hint">未搜索到匹配用户（提示：搜索功能通常需要有效抖音 Cookie）。</div>';
+          return;
+        }
+        box.innerHTML = list.map(u => {
+          const sec = u.sec_uid || u.sec_user_id || '';
+          const name = u.nickname || u.name || '未知用户';
+          const uid = u.unique_id || u.short_id || u.uid || '';
+          const fans = u.follower_count ?? '';
+          const avatar = u.avatar_thumb || u.avatar || '';
+          return `
+            <div class="user-pill" onclick="selectMatchedUser('${esc(sec)}', '${esc(name)}')">
+              <img class="user-avatar" src="${esc(avatar)}" onerror="this.style.visibility='hidden'" />
+              <div class="user-info">
+                <div class="user-name">${esc(name)}</div>
+                <div class="user-sub">抖音号: ${esc(uid)} · 粉丝: ${esc(fans)}</div>
+                <div class="user-sub">${esc(sec.slice(0, 26))}...</div>
+              </div>
+              <button class="btn btn-sm btn-cyan">选用</button>
+            </div>`;
+        }).join('');
+        toast(`找到 ${list.length} 个用户，点击卡片即可选定`);
+      } catch (e) {
+        box.innerHTML = `<div class="hint" style="color:var(--red)">搜索失败：${esc(e.message)}</div>`;
+      }
+    }
+
+    function selectMatchedUser(secUid, nickname) {
+      document.getElementById('accInput').value = secUid;
+      document.getElementById('accMark').value = nickname;
+      document.getElementById('accPlatform').value = 'douyin';
+      document.getElementById('accUserMatches').innerHTML = '';
+      toast(`已选定账号：${nickname}`);
+    }
+
+    function renderWorkCards(containerId, works, tiktok) {
+      const grid = document.getElementById(containerId);
+      if (!works || !works.length) {
+        grid.innerHTML = '<div class="hint">未获取到作品数据（请检查 Cookie 或链接是否有效）</div>';
+        return;
+      }
+      grid.innerHTML = works.map(w => {
+        const id = w.id || w.aweme_id || '';
+        const desc = w.desc || '(无文案)';
+        const cover = w.static_cover || w.origin_cover || w.dynamic_cover || '';
+        const author = w.nickname || '';
+        const time = w.create_time || '';
+        const digg = w.digg_count ?? '-';
+        const dl = Array.isArray(w.downloads) ? w.downloads[0] : (w.downloads || '');
+        return `
+          <div class="item-card">
+            ${cover ? `<img class="item-cover" src="${esc(cover)}" loading="lazy" />` : `<div class="item-cover"></div>`}
+            <div class="item-body">
+              <div class="item-title" title="${esc(desc)}">${esc(desc)}</div>
+              <div class="item-meta">${esc(author)} · ${esc(time)}</div>
+              <div class="item-meta">👍 ${esc(digg)} · ID: ${esc(id)}</div>
+              <div class="item-actions">
+                <button class="btn btn-sm btn-primary" onclick="quickDownloadDetail('${esc(id)}', ${tiktok})">⬇️ 下载到本地</button>
+                ${dl ? `<a class="btn btn-sm" href="${esc(dl)}" target="_blank" style="text-decoration:none">▶ 源链接</a>` : ''}
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    async function previewAccount() {
+      const tiktok = document.getElementById('accPlatform').value === 'tiktok';
+      try {
+        toast('正在拉取账号作品列表...');
+        const { id } = await resolveId(document.getElementById('accInput').value, 'user', tiktok);
+        const payload = {
+          sec_user_id: id,
+          tab: document.getElementById('accTab').value,
+          earliest: document.getElementById('accEarliest').value.trim(),
+          latest: document.getElementById('accLatest').value.trim(),
+        };
+        const pages = document.getElementById('accPages').value;
+        if (pages) payload.pages = parseInt(pages, 10);
+        const res = await api(tiktok ? '/tiktok/account' : '/douyin/account', 'POST', payload);
+        const works = Array.isArray(res.data) ? res.data : [];
+        window._lastAccData = works;
+        document.getElementById('accResultCard').style.display = 'block';
+        document.getElementById('accResultTitle').textContent = `作品预览（共 ${works.length} 条）`;
+        renderWorkCards('accGrid', works, tiktok);
+        toast(res.message || `获取成功，共 ${works.length} 条`);
+      } catch (e) {
+        toast('获取失败：' + e.message, 4500);
+      }
+    }
+
+    async function downloadAccount() {
+      const tiktok = document.getElementById('accPlatform').value === 'tiktok';
+      try {
+        const { id } = await resolveId(document.getElementById('accInput').value, 'user', tiktok);
+        const payload = {
+          sec_user_id: id,
+          tab: document.getElementById('accTab').value,
+          earliest: document.getElementById('accEarliest').value.trim(),
+          latest: document.getElementById('accLatest').value.trim(),
+          mark: document.getElementById('accMark').value.trim(),
+          tiktok,
+        };
+        const pages = document.getElementById('accPages').value;
+        if (pages) payload.pages = parseInt(pages, 10);
+        const res = await api('/webui/download/account', 'POST', payload);
+        toast(`已加入后台下载队列（任务 ${res.task.id}）`);
+        switchTab('tasks');
+      } catch (e) {
+        toast('启动下载失败：' + e.message, 4500);
+      }
+    }
+
+    // 2. Detail
+    async function quickDownloadDetail(id, tiktok) {
+      try {
+        const res = await api('/webui/download/detail', 'POST', { detail_id: id, tiktok });
+        toast(`已开始下载作品 ${id}（任务 ${res.task.id}）`);
+        refreshTasksOnly();
+      } catch (e) {
+        toast('下载失败：' + e.message);
+      }
+    }
+
+    async function withLoading(btn, loadingText, fn) {
+      const orig = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = loadingText; }
+      try {
+        return await fn();
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = orig; }
+      }
+    }
+
+    async function fetchDetail(btn) {
+      const tiktok = document.getElementById('detailPlatform').value === 'tiktok';
+      await withLoading(btn, '⏳ 解析中...', async () => {
+        try {
+          toast('正在解析作品信息...');
+          const { id } = await resolveId(document.getElementById('detailInput').value, 'detail', tiktok);
+          const res = await api(tiktok ? '/tiktok/detail' : '/douyin/detail', 'POST', { detail_id: id });
+          window._lastDetailData = res.data;
+          document.getElementById('detailResultCard').style.display = 'block';
+          if (res.data) {
+            document.getElementById('detailPreview').innerHTML = '<div id="detailCardWrap" class="grid-cards"></div>';
+            renderWorkCards('detailCardWrap', [res.data], tiktok);
+            toast('作品解析成功！');
+          } else {
+            document.getElementById('detailPreview').innerHTML = `<div class="hint">${esc(res.message || '未获取到数据')}</div>`;
+            toast(res.message || '未获取到数据', 4000);
+          }
+        } catch (e) {
+          toast('解析失败：' + e.message, 4500);
+        }
+      });
+    }
+
+    async function downloadDetail(btn) {
+      const tiktok = document.getElementById('detailPlatform').value === 'tiktok';
+      await withLoading(btn, '⏳ 提交下载...', async () => {
+        try {
+          toast('正在解析链接并提交下载任务...');
+          const { id } = await resolveId(document.getElementById('detailInput').value, 'detail', tiktok);
+          await quickDownloadDetail(id, tiktok);
+          switchTab('tasks');
+        } catch (e) {
+          toast('下载失败：' + e.message, 4500);
+        }
+      });
+    }
+
+    // 2.5 Batch Benchmark Links
+    let _currentBatchTaskId = null;
+    let _currentBatchFolderPath = '';
+    let _batchPollTimer = null;
+
+    function getBatchLines() {
+      return (document.getElementById('batchLinksInput').value || '')
+        .split(/\r?\n/)
+        .map(s => s.trim())
+        .filter(Boolean);
+    }
+
+    function updateBatchLineCount() {
+      const lines = getBatchLines();
+      document.getElementById('batchLineCount').textContent = `已识别 ${lines.length} 行有效输入`;
+    }
+
+    function clearBatchInput() {
+      document.getElementById('batchLinksInput').value = '';
+      updateBatchLineCount();
+    }
+
+    async function startBatchLinks(btn) {
+      const lines = getBatchLines();
+      if (!lines.length) return toast('请至少粘贴一条链接或作品 ID');
+      const folderName = document.getElementById('batchFolderName').value.trim();
+      const tiktok = document.getElementById('batchPlatform').value === 'tiktok';
+      const interval = parseFloat(document.getElementById('batchInterval').value || '1.5');
+      const ignoreRecord = document.getElementById('batchIgnoreRecord').checked;
+
+      await withLoading(btn, '⏳ 创建任务中...', async () => {
+        try {
+          const res = await api('/webui/download/batch-links', 'POST', {
+            links: lines,
+            folder_name: folderName,
+            tiktok,
+            interval_seconds: isNaN(interval) ? 1.5 : interval,
+            ignore_record: ignoreRecord,
+          });
+          const task = res.task;
+          _currentBatchTaskId = task.id;
+          _currentBatchFolderPath = task.folder_path || '';
+          document.getElementById('batchProgressCard').style.display = 'block';
+          renderBatchTask(task);
+          toast(`已创建批量对标任务（共 ${lines.length} 条），正在逐条抓取...`);
+          startBatchPolling(task.id);
+        } catch (e) {
+          toast('启动失败：' + e.message, 4500);
+        }
+      });
+    }
+
+    function startBatchPolling(taskId) {
+      if (_batchPollTimer) clearInterval(_batchPollTimer);
+      _batchPollTimer = setInterval(() => pollBatchTask(taskId), 1500);
+    }
+
+    async function pollBatchTask(taskId) {
+      if (!taskId) return;
+      try {
+        const res = await api('/webui/tasks/' + encodeURIComponent(taskId));
+        if (res.task) {
+          renderBatchTask(res.task);
+          if (res.task.status !== 'running') {
+            clearInterval(_batchPollTimer);
+            _batchPollTimer = null;
+            refreshTasksOnly();
+          }
+        }
+      } catch (_) {}
+    }
+
+    function renderBatchTask(task) {
+      _currentBatchFolderPath = task.folder_path || _currentBatchFolderPath;
+      document.getElementById('batchFolderPathText').textContent = _currentBatchFolderPath || '-';
+      document.getElementById('batchProgressTitle').textContent = task.title || '抓取进度';
+      const stMap = { running: '进行中', completed: '已完成', failed: '已完成(含失败)' };
+      document.getElementById('batchProgressStatus').innerHTML =
+        `<span class="status-tag st-${esc(task.status)}">${stMap[task.status] || esc(task.status)}</span>`;
+
+      const prog = task.progress || { current: 0, total: 0, success: 0, failed: 0 };
+      const pct = prog.total > 0 ? Math.round((prog.current / prog.total) * 100) : 0;
+      document.getElementById('batchProgressFill').style.width = pct + '%';
+      document.getElementById('batchProgressSummary').textContent =
+        `进度 ${prog.current}/${prog.total} (${pct}%) · 成功 ${prog.success} · 失败 ${prog.failed} · ${task.message || ''}`;
+
+      const itemStMap = { pending: '等待中', running: '处理中', completed: '成功', failed: '失败' };
+      const tbody = document.getElementById('batchItemsTbody');
+      tbody.innerHTML = (task.items || []).map(it => {
+        const workInfo = (it.author || it.title)
+          ? `<div><b>${esc(it.author || '-')}</b></div><div class="hint">${esc(it.title || '')}</div>`
+          : '<span class="hint">-</span>';
+        const codeText = it.code && it.code !== 'OK' ? `[${it.code}] ` : '';
+        return `
+          <tr>
+            <td>${it.index}</td>
+            <td><span class="status-tag st-${esc(it.status)}">${itemStMap[it.status] || esc(it.status)}</span></td>
+            <td style="max-width:260px">${workInfo}</td>
+            <td><code>${esc(it.detail_id || '-')}</code></td>
+            <td style="max-width:340px;word-break:break-all">
+              <div class="hint">${esc(it.raw)}</div>
+              <div style="font-size:12px;color:${it.status === 'failed' ? 'var(--red)' : 'var(--muted)'}">${esc(codeText + (it.message || ''))}</div>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    async function copyBatchFolderPath() {
+      if (!_currentBatchFolderPath) return toast('暂无文件夹路径');
+      try {
+        await navigator.clipboard.writeText(_currentBatchFolderPath);
+        toast('已复制对标文件夹路径到剪贴板！');
+      } catch (_) {
+        const ta = document.createElement('textarea');
+        ta.value = _currentBatchFolderPath;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        toast('已复制对标文件夹路径！');
+      }
+    }
+
+    async function openBatchFolder() {
+      if (!_currentBatchFolderPath) return toast('暂无文件夹路径');
+      try {
+        await api('/webui/open-folder', 'POST', { path: _currentBatchFolderPath });
+        toast('已在资源管理器中打开对标文件夹');
+      } catch (e) {
+        toast('打开失败：' + e.message, 4000);
+      }
+    }
+
+    // 3. Mix
+    async function buildMixPayload() {
+      const tiktok = document.getElementById('mixPlatform').value === 'tiktok';
+      const mode = document.getElementById('mixInputType').value;
+      const raw = document.getElementById('mixInput').value.trim();
+      if (!raw) throw new Error('请输入合集链接或 ID');
+      if (mode === 'mix_id') return { tiktok, mix_id: raw };
+      if (mode === 'detail_id') return { tiktok, detail_id: raw };
+      const { id, is_mix } = await resolveId(raw, 'mix', tiktok);
+      return is_mix === false ? { tiktok, detail_id: id } : { tiktok, mix_id: id };
+    }
+
+    async function previewMix() {
+      try {
+        toast('正在拉取合集作品...');
+        const p = await buildMixPayload();
+        const res = await api(p.tiktok ? '/tiktok/mix' : '/douyin/mix', 'POST', p);
+        const works = Array.isArray(res.data) ? res.data : [];
+        window._lastMixData = works;
+        document.getElementById('mixResultCard').style.display = 'block';
+        document.getElementById('mixResultTitle').textContent = `合集作品预览（共 ${works.length} 条）`;
+        renderWorkCards('mixGrid', works, p.tiktok);
+      } catch (e) {
+        toast('获取合集失败：' + e.message, 4500);
+      }
+    }
+
+    async function downloadMix() {
+      try {
+        const p = await buildMixPayload();
+        const res = await api('/webui/download/mix', 'POST', p);
+        toast(`合集已加入后台下载（任务 ${res.task.id}）`);
+        switchTab('tasks');
+      } catch (e) {
+        toast('启动合集下载失败：' + e.message, 4500);
+      }
+    }
+
+    // 4. Search
+    async function runSearch() {
+      const type = document.getElementById('searchType').value;
+      const keyword = document.getElementById('searchKeyword').value.trim();
+      if (!keyword) return toast('请输入搜索关键词');
+      const pages = parseInt(document.getElementById('searchPages').value || '1', 10);
+      const count = parseInt(document.getElementById('searchCount').value || '10', 10);
+      try {
+        toast('正在搜索...');
+        const res = await api(`/douyin/search/${type}`, 'POST', { keyword, pages, count });
+        const list = Array.isArray(res.data) ? res.data : [];
+        window._lastSearchData = list;
+        document.getElementById('searchResultCard').style.display = 'block';
+        document.getElementById('searchResultTitle').textContent = `搜索结果（共 ${list.length} 条）`;
+        const body = document.getElementById('searchResultBody');
+        if (!list.length) {
+          body.innerHTML = `<div class="hint">${esc(res.message || '搜索结果为空')}</div>`;
+          return;
+        }
+        if (type === 'user') {
+          body.innerHTML = `<div class="user-list">` + list.map(u => {
+            const sec = u.sec_uid || u.sec_user_id || '';
+            const name = u.nickname || '未知用户';
+            return `
+              <div class="user-pill" onclick="jumpToAccount('${esc(sec)}', '${esc(name)}')">
+                <img class="user-avatar" src="${esc(u.avatar_thumb || '')}" onerror="this.style.visibility='hidden'" />
+                <div class="user-info">
+                  <div class="user-name">${esc(name)}</div>
+                  <div class="user-sub">抖音号: ${esc(u.unique_id || u.short_id || '')} · 粉丝: ${esc(u.follower_count ?? '')}</div>
+                  <div class="user-sub">${esc(u.signature || '')}</div>
+                </div>
+                <button class="btn btn-sm btn-primary">去抓取</button>
+              </div>`;
+          }).join('') + `</div>`;
+        } else if (type === 'video' || type === 'general') {
+          body.innerHTML = '<div id="searchWorksGrid" class="grid-cards"></div>';
+          renderWorkCards('searchWorksGrid', list, false);
+        } else {
+          body.innerHTML = `<pre class="json-box">${esc(JSON.stringify(list, null, 2))}</pre>`;
+        }
+      } catch (e) {
+        toast('搜索失败：' + e.message, 4500);
+      }
+    }
+
+    function jumpToAccount(secUid, nickname) {
+      switchTab('account');
+      selectMatchedUser(secUid, nickname);
+    }
+
+    // 5. Comments
+    async function fetchComments() {
+      try {
+        toast('正在拉取评论...');
+        const { id } = await resolveId(document.getElementById('commentInput').value, 'detail', false);
+        const res = await api('/douyin/comment', 'POST', {
+          detail_id: id,
+          pages: parseInt(document.getElementById('commentPages').value || '2', 10),
+          count: parseInt(document.getElementById('commentCount').value || '20', 10),
+          reply: document.getElementById('commentReply').value === 'true',
+        });
+        const list = Array.isArray(res.data) ? res.data : [];
+        window._lastCommentData = list;
+        document.getElementById('commentResultCard').style.display = 'block';
+        document.getElementById('commentResultTitle').textContent = `评论列表（共 ${list.length} 条）`;
+        document.getElementById('commentTableWrap').innerHTML = list.length ? `
+          <table>
+            <thead><tr><th>用户</th><th>评论内容</th><th>点赞</th><th>地区</th><th>时间</th></tr></thead>
+            <tbody>${list.map(c => `
+              <tr>
+                <td>${esc(c.nickname)}</td>
+                <td>${esc(c.text)}</td>
+                <td>${esc(c.digg_count)}</td>
+                <td>${esc(c.ip_label || '-')}</td>
+                <td>${esc(c.create_time)}</td>
+              </tr>`).join('')}
+            </tbody>
+          </table>` : '<div class="hint">暂无评论数据</div>';
+      } catch (e) {
+        toast('获取评论失败：' + e.message, 4500);
+      }
+    }
+
+    // 6. Live
+    async function fetchLive() {
+      const tiktok = document.getElementById('livePlatform').value === 'tiktok';
+      try {
+        toast('正在解析直播流...');
+        const { id } = await resolveId(document.getElementById('liveInput').value, 'live', tiktok);
+        const payload = tiktok ? { room_id: id } : { web_rid: id };
+        const res = await api(tiktok ? '/tiktok/live' : '/douyin/live', 'POST', payload);
+        document.getElementById('liveResultCard').style.display = 'block';
+        document.getElementById('liveResultJson').textContent = JSON.stringify(res.data || res, null, 2);
+      } catch (e) {
+        toast('解析直播失败：' + e.message, 4500);
+      }
+    }
+
+    // 7. Share
+    async function resolveShare() {
+      const tiktok = document.getElementById('sharePlatform').value === 'tiktok';
+      const text = document.getElementById('shareInput').value.trim();
+      if (!text) return toast('请输入分享文案');
+      try {
+        const res = await api(tiktok ? '/tiktok/share' : '/douyin/share', 'POST', { text });
+        document.getElementById('shareOutput').innerHTML = res.url
+          ? `<div class="card" style="margin:0;background:var(--panel-2)"><a href="${esc(res.url)}" target="_blank" style="color:var(--cyan);word-break:break-all">${esc(res.url)}</a></div>`
+          : `<div class="hint">${esc(res.message || '解析失败')}</div>`;
+      } catch (e) {
+        toast('还原失败：' + e.message);
+      }
+    }
+
+    // 8. Tasks & Files
+    async function refreshTasksOnly() {
+      try {
+        const t = await api('/webui/tasks');
+        const running = (t.tasks || []).filter(x => x.status === 'running').length;
+        const badge = document.getElementById('runningBadge');
+        badge.textContent = running;
+        badge.style.display = running > 0 ? 'inline-block' : 'none';
+        document.getElementById('downloadDirHint').textContent = '本地保存目录：' + (t.download_dir || '');
+        const tbody = document.getElementById('tasksTbody');
+        tbody.innerHTML = (t.tasks && t.tasks.length) ? t.tasks.map(x => `
+          <tr>
+            <td><code>${esc(x.id)}</code></td>
+            <td>${esc(x.title)}</td>
+            <td><span class="status-tag st-${esc(x.status)}">${x.status === 'running' ? '进行中' : x.status === 'completed' ? '已完成' : '失败'}</span></td>
+            <td>${esc(x.message)}</td>
+            <td>${esc(x.created_at)}</td>
+            <td>${esc(x.finished_at || '-')}</td>
+          </tr>`).join('') : '<tr><td colspan="6" class="hint">暂无后台任务</td></tr>';
+      } catch (_) {}
+    }
+
+    async function refreshTasksAndFiles() {
+      await refreshTasksOnly();
+      try {
+        const f = await api('/webui/files');
+        const tbody = document.getElementById('filesTbody');
+        tbody.innerHTML = (f.files && f.files.length) ? f.files.map(x => `
+          <tr>
+            <td style="max-width:340px;word-break:break-all">${esc(x.name)}</td>
+            <td class="hint">${esc(x.folder || '/')}</td>
+            <td>${formatSize(x.size)}</td>
+            <td class="hint">${esc(x.mtime)}</td>
+            <td>
+              ${['.mp4', '.webm', '.mkv'].includes(x.ext)
+                ? `<button class="btn btn-sm btn-cyan" onclick="previewVideo('${encodeURIComponent(x.rel_path)}', '${esc(x.name)}')">▶ 播放</button>`
+                : ''}
+              <a class="btn btn-sm" href="/webui/file?path=${encodeURIComponent(x.rel_path)}&download=true" style="text-decoration:none">保存</a>
+            </td>
+          </tr>`).join('') : '<tr><td colspan="5" class="hint">目录下暂无已下载文件</td></tr>';
+      } catch (_) {}
+    }
+
+    function previewVideo(encodedPath, name) {
+      document.getElementById('modalTitle').textContent = name;
+      const v = document.getElementById('modalVideo');
+      v.src = '/webui/file?path=' + encodedPath;
+      document.getElementById('videoModal').classList.add('show');
+    }
+    function closeModal(e) {
+      if (e.target.id === 'videoModal') {
+        document.getElementById('modalVideo').pause();
+        document.getElementById('videoModal').classList.remove('show');
+      }
+    }
+
+    // 9. Settings
+    async function loadSettings() {
+      try {
+        const s = await api('/settings');
+        currentSettings = s;
+        document.getElementById('setCookie').value = typeof s.cookie === 'string' ? s.cookie : '';
+        document.getElementById('setCookieTiktok').value = typeof s.cookie_tiktok === 'string' ? s.cookie_tiktok : '';
+        document.getElementById('setRoot').value = s.root || '';
+        document.getElementById('setFolderName').value = s.folder_name || 'Download';
+        document.getElementById('setProxy').value = s.proxy || '';
+        document.getElementById('setProxyTiktok').value = s.proxy_tiktok || '';
+        document.getElementById('setStorageFormat').value = s.storage_format || '';
+        document.getElementById('setNameFormat').value = s.name_format || '';
+        document.getElementById('setDownload').checked = Boolean(s.download);
+        document.getElementById('setFolderMode').checked = Boolean(s.folder_mode);
+        document.getElementById('setMusic').checked = Boolean(s.music);
+        document.getElementById('setStaticCover').checked = Boolean(s.static_cover);
+        document.getElementById('setDynamicCover').checked = Boolean(s.dynamic_cover);
+        document.getElementById('setOriginalQuality').checked = Boolean(s.original_quality);
+
+        const hasCookie = typeof s.cookie === 'string' ? s.cookie.trim().length > 10 : Object.keys(s.cookie || {}).length > 0;
+        document.getElementById('cookieWarn').style.display = hasCookie ? 'none' : 'block';
+      } catch (e) {
+        toast('读取配置失败：' + e.message);
+      }
+    }
+
+    async function saveSettings() {
+      try {
+        const payload = {
+          ...currentSettings,
+          cookie: document.getElementById('setCookie').value.trim(),
+          cookie_tiktok: document.getElementById('setCookieTiktok').value.trim(),
+          root: document.getElementById('setRoot').value.trim(),
+          folder_name: document.getElementById('setFolderName').value.trim() || 'Download',
+          proxy: document.getElementById('setProxy').value.trim() || null,
+          proxy_tiktok: document.getElementById('setProxyTiktok').value.trim() || null,
+          storage_format: document.getElementById('setStorageFormat').value,
+          name_format: document.getElementById('setNameFormat').value.trim() || 'create_time type nickname desc',
+          download: document.getElementById('setDownload').checked,
+          folder_mode: document.getElementById('setFolderMode').checked,
+          music: document.getElementById('setMusic').checked,
+          static_cover: document.getElementById('setStaticCover').checked,
+          dynamic_cover: document.getElementById('setDynamicCover').checked,
+          original_quality: document.getElementById('setOriginalQuality').checked,
+        };
+        await api('/settings', 'POST', payload);
+        toast('配置已保存并立即生效！');
+        loadSettings();
+      } catch (e) {
+        toast('保存失败：' + e.message, 4500);
+      }
+    }
+
+    // Init
+    loadSettings();
+    refreshTasksOnly();
+    setInterval(refreshTasksOnly, 5000);
+  </script>
+</body>
+</html>
