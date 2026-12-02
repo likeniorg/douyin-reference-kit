@@ -138,7 +138,7 @@ python download_douyin.py profile "PROFILE_URL" --limit 20 --output "./media" --
 python download_douyin.py comments "WORK_URL" --limit 100 --output "./media"
 ```
 
-Open the repository in Codex to use the included `$douyin-downloader` skill. Login cookies, proxy settings, download records, and media stay local. The app creates `Volume/settings.json` on first run. [Skill instructions](.agents/skills/douyin-downloader/SKILL.md)
+Open the repository in Codex to use the included `$douyin-reference-kit` skill. Login cookies, proxy settings, download records, and media stay local. The app creates `Volume/settings.json` on first run. [Skill instructions](.agents/skills/douyin-reference-kit/SKILL.md)
 
 ## Quick Start
 

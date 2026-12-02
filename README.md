@@ -21,7 +21,7 @@ uv sync --no-dev
 
 也可以创建并激活 Python 虚拟环境，再运行 `python -m pip install -r requirements.txt`。
 
-在支持技能的 AI Agent 中加载 [douyin-downloader 技能文件](.agents/skills/douyin-downloader/SKILL.md)，然后发送链接和要求。Codex 可以在项目目录中调用 `$douyin-downloader`。其他 Agent 可按其技能加载方式加载该文件，或直接让 Agent 读取它并遵循其中的步骤。Agent 需要能访问项目文件、执行本地命令并联网。
+在支持技能的 AI Agent 中加载 [douyin-reference-kit 技能文件](.agents/skills/douyin-reference-kit/SKILL.md)，然后发送链接和要求。Codex 可以在项目目录中调用 `$douyin-reference-kit`。其他 Agent 可按其技能加载方式加载该文件，或直接让 Agent 读取它并遵循其中的步骤。Agent 需要能访问项目文件、执行本地命令并联网。
 
 例如：
 
@@ -29,7 +29,7 @@ uv sync --no-dev
 - 「下载这个主页最近 20 条视频，把同风格的放在一起。」
 - 「导出这条作品的前 50 条评论。」
 
-主页默认取最近 10 条视频。「大部分」默认取最新的 80%。评论默认导出前 100 条一级评论，CSV 包含昵称、正文、时间、点赞数和回复数。 [技能说明](.agents/skills/douyin-downloader/SKILL.md)
+主页默认取最近 10 条视频。「大部分」默认取最新的 80%。评论默认导出前 100 条一级评论，CSV 包含昵称、正文、时间、点赞数和回复数。 [技能说明](.agents/skills/douyin-reference-kit/SKILL.md)
 
 ## 文件保存在哪里
 

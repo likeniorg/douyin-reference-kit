@@ -1,9 +1,9 @@
 ---
-name: douyin-downloader
+name: douyin-reference-kit
 description: 使用 DouK-Downloader 下载抖音视频和图文，按条数、比例或日期下载主页视频，导出一级评论，并按作者、主题或风格归档。支持作品链接、主页链接、分享文案和作品 ID。
 ---
 
-# 抖音下载
+# 抖音参考片库
 
 使用包含 `download_douyin.py` 和 `pyproject.toml` 的项目根目录执行命令。优先用该项目的虚拟环境，也可用项目环境中的 `uv run python`。使用之前，先记录用户调用技能时的工作目录，再切换到项目执行命令。
 
